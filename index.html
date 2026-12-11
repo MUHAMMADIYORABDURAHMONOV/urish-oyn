@@ -1,0 +1,1026 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>1v1 3D Urish O‘yini — Olish Animatsiyasi</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      background: #090d16;
+      color: #f8fafc;
+      font-family: system-ui, -apple-system, sans-serif;
+      overflow: hidden;
+      width: 100vw;
+      height: 100vh;
+    }
+    #scene-container {
+      position: fixed;
+      inset: 0;
+      z-index: 1;
+    }
+    .ui-layer {
+      position: fixed;
+      inset: 0;
+      z-index: 10;
+      pointer-events: none;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: 14px;
+    }
+    .top-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+      pointer-events: auto;
+    }
+    .hud {
+      width: 100%;
+      max-width: 1020px;
+      margin: 8px auto 0;
+      display: grid;
+      grid-template-columns: 1fr auto 1fr;
+      align-items: center;
+      gap: 14px;
+    }
+    .hp-bar, .sp-bar {
+      background: rgba(15, 23, 42, 0.85);
+      border: 2px solid rgba(255, 255, 255, 0.28);
+      border-radius: 999px;
+      overflow: hidden;
+    }
+    .hp-bar { height: 22px; }
+    .sp-bar { height: 8px; margin-top: 4px; border-width: 1px; }
+    .hp-fill, .sp-fill { height: 100%; transition: width 0.1s linear; }
+    #p1-hp { background: linear-gradient(90deg, #0284c7, #38bdf8); }
+    #p2-hp { background: linear-gradient(90deg, #f97316, #ef4444); margin-left: auto; }
+    #p1-sp { background: linear-gradient(90deg, #7c3aed, #c084fc); }
+    #p2-sp { background: linear-gradient(90deg, #eab308, #fef08a); margin-left: auto; }
+
+    .center-hud {
+      background: rgba(15, 23, 42, 0.92);
+      border: 1px solid rgba(148, 163, 184, 0.35);
+      border-radius: 12px;
+      padding: 6px 16px;
+      text-align: center;
+      min-width: 112px;
+    }
+    .round-label {
+      font-size: 0.72rem;
+      font-weight: 800;
+      letter-spacing: 1px;
+      color: #38bdf8;
+    }
+    .timer-box {
+      font-size: 1.45rem;
+      font-weight: 900;
+      line-height: 1.1;
+    }
+    .score-dots {
+      font-size: 0.78rem;
+      color: #facc15;
+      font-weight: 800;
+      margin-top: 2px;
+    }
+    .coin-badge {
+      background: rgba(250, 204, 21, 0.16);
+      border: 1px solid rgba(250, 204, 21, 0.45);
+      color: #facc15;
+      padding: 7px 12px;
+      border-radius: 9px;
+      font-weight: 800;
+    }
+    select, button {
+      background: rgba(15, 23, 42, 0.92);
+      color: #f8fafc;
+      border: 1px solid rgba(148, 163, 184, 0.4);
+      padding: 7px 12px;
+      border-radius: 9px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    button:hover { border-color: #38bdf8; }
+    .bottom-info {
+      text-align: center;
+      font-size: 0.84rem;
+      color: #e2e8f0;
+      text-shadow: 0 2px 6px rgba(0, 0, 0, 0.85);
+      background: rgba(9, 13, 22, 0.62);
+      padding: 6px 14px;
+      border-radius: 10px;
+      align-self: center;
+    }
+
+    /* Modal / Shop */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 25;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      background: rgba(2, 6, 23, 0.72);
+      pointer-events: auto;
+    }
+    .modal-backdrop.show { display: flex; }
+    .modal-card {
+      width: 100%;
+      max-width: 720px;
+      max-height: 86vh;
+      overflow-y: auto;
+      background: #0f172a;
+      border: 1px solid rgba(148, 163, 184, 0.3);
+      border-radius: 18px;
+      padding: 20px;
+    }
+    .modal-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 14px;
+      padding-bottom: 10px;
+      border-bottom: 1px solid rgba(148, 163, 184, 0.2);
+    }
+    .shop-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+      gap: 10px;
+      margin-top: 12px;
+    }
+    .shop-item {
+      background: #1e293b;
+      border: 1px solid #334155;
+      border-radius: 12px;
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .shop-item p { font-size: 0.78rem; color: #94a3b8; }
+    .banner {
+      position: fixed;
+      inset: 0;
+      z-index: 20;
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 12px;
+      background: rgba(2, 6, 23, 0.68);
+      text-align: center;
+      padding: 20px;
+    }
+    .banner.interactive { pointer-events: auto; }
+    .banner:not(.interactive) { pointer-events: none; background: rgba(2, 6, 23, 0.35); }
+    .banner.show { display: flex; }
+    .banner h1 { font-size: clamp(2rem, 6vw, 3.5rem); font-weight: 900; }
+  </style>
+  <script src="https://unpkg.com/three@0.160.0/build/three.min.js"></script>
+</head>
+<body>
+  <div id="scene-container"></div>
+
+  <div class="ui-layer">
+    <div>
+      <div class="top-bar">
+        <strong>3D FIGHT ARENA</strong>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+          <div class="coin-badge">🪙 <span id="coin-val">250</span></div>
+          <select id="fighter-select" title="Jangchi">
+            <option value="kaido">Kaido (Tez)</option>
+            <option value="titan">Titan (Kuchli)</option>
+            <option value="akira">Akira (Muvozanat)</option>
+            <option value="sombra">Sombra (Chaqqon)</option>
+          </select>
+          <select id="arena-select" title="Arena">
+            <option value="city">Katta Shahar Arenasi</option>
+            <option value="desert">Katta Cho‘l Arenasi</option>
+            <option value="neon">Katta Tungi Neon Arena</option>
+          </select>
+          <select id="mode-select" title="Rejim">
+            <option value="ai">1 O‘yinchi (AI)</option>
+            <option value="2p">2 O‘yinchi</option>
+          </select>
+          <button id="open-shop-btn">🛒 Do‘kon</button>
+          <button id="sound-btn">🔊 ON</button>
+          <button id="restart-btn">↻ Qayta</button>
+        </div>
+      </div>
+
+      <div class="hud">
+        <div>
+          <div style="margin-bottom:4px;font-weight:700;" id="p1-label">P1 • KAIDO</div>
+          <div class="hp-bar"><div id="p1-hp" class="hp-fill" style="width:100%"></div></div>
+          <div class="sp-bar"><div id="p1-sp" class="sp-fill" style="width:30%"></div></div>
+        </div>
+        <div class="center-hud">
+          <div id="round-lbl" class="round-label">ROUND 1 / 3</div>
+          <div id="timer" class="timer-box">60</div>
+          <div id="score-dots" class="score-dots">0 : 0</div>
+        </div>
+        <div>
+          <div style="margin-bottom:4px;font-weight:700;text-align:right;" id="p2-label">TITAN • AI</div>
+          <div class="hp-bar"><div id="p2-hp" class="hp-fill" style="width:100%"></div></div>
+          <div class="sp-bar"><div id="p2-sp" class="sp-fill" style="width:30%"></div></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="bottom-info">
+      <b>P1:</b> A/D — yurish, W — sakrash, S — himoya, J — musht, K — tepish, U — maxsus zarba (100 SP) &nbsp;|&nbsp;
+      <b>P2:</b> ←/→ — yurish, ↑ — sakrash, ↓ — himoya, 1 — musht, 2 — tepish, 4 — maxsus zarba
+    </div>
+  </div>
+
+  <!-- SHOP MODAL -->
+  <div id="shop-modal" class="modal-backdrop">
+    <div class="modal-card">
+      <div class="modal-header">
+        <div>
+          <h2>🛒 JANG DO‘KONI</h2>
+          <small style="color:#94a3b8;">Match g‘alabasi uchun +60 tanga olasiz</small>
+        </div>
+        <div style="display:flex;gap:8px;align-items:center;">
+          <div class="coin-badge">🪙 <span id="shop-coin-val">250</span></div>
+          <button id="close-shop-btn">✕ Yopish</button>
+        </div>
+      </div>
+      <div id="shop-grid" class="shop-grid"></div>
+    </div>
+  </div>
+
+  <!-- ROUND / MATCH BANNER -->
+  <div id="end-banner" class="banner">
+    <h1 id="end-title">ROUND 1</h1>
+    <p id="end-sub" style="color:#e2e8f0;font-weight:700;"></p>
+    <div id="end-actions" style="display:flex;gap:10px;margin-top:6px;">
+      <button id="play-again-btn">Yana jang qilish</button>
+      <button id="banner-shop-btn">🛒 Do‘kon</button>
+    </div>
+  </div>
+
+  <script>
+    const FIGHTERS = {
+      kaido:  { name: "KAIDO",  speed: 6.6, power: 1.0,  suit: 0x38bdf8, trim: 0xfacc15, scale: 1.0 },
+      titan:  { name: "TITAN",  speed: 4.8, power: 1.35, suit: 0xef4444, trim: 0x38bdf8, scale: 1.18 },
+      akira:  { name: "AKIRA",  speed: 5.8, power: 1.15, suit: 0x22c55e, trim: 0xfef08a, scale: 1.02 },
+      sombra: { name: "SOMBRA", speed: 7.0, power: 1.05, suit: 0xa855f7, trim: 0xe879f9, scale: 0.96 }
+    };
+
+    const ARENAS = {
+      city:   { bg: 0x0f172a, floor: 0x1e293b, ring: 0x38bdf8, prop: 0x334155 },
+      desert: { bg: 0x78350f, floor: 0xd97706, ring: 0xfef08a, prop: 0xb45309 },
+      neon:   { bg: 0x17092b, floor: 0x111827, ring: 0xe879f9, prop: 0x312e81 }
+    };
+
+    const SHOP_ITEMS = [
+      { id: "glove_gold",   cat: "glove",  title: "Oltin Qo‘lqop",       desc: "Zarba kuchini +20% oshiradi",       price: 100, color: 0xfacc15, bonus: 0.2 },
+      { id: "glove_plasma", cat: "glove",  title: "Plazma Qo‘lqop",      desc: "Zarba kuchini +35% oshiradi",       price: 200, color: 0x38bdf8, bonus: 0.35 },
+      { id: "suit_crimson", cat: "suit",   title: "Alov Kiyim",          desc: "Jangchi kiyimini olovrang qiladi",   price: 120, color: 0xf97316, bonus: 0 },
+      { id: "suit_emerald", cat: "suit",   title: "Zumrad Kiyim",        desc: "Jangchi kiyimini yashil qiladi",     price: 150, color: 0x10b981, bonus: 0 },
+      { id: "fx_nova",      cat: "fx",     title: "Supernova Effekti",   desc: "Zarba paytida yorqin zarba halqasi", price: 140, color: 0xf43f5e, bonus: 0 },
+      { id: "fx_lightning", cat: "fx",     title: "Yashin Effekti",      desc: "Maxsus zarbada moviy chaqnash",     price: 180, color: 0x22d3ee, bonus: 0 }
+    ];
+
+    const state = {
+      coins: 250,
+      unlocked: [],
+      equipped: { glove: null, suit: null, fx: "fx_nova" },
+      sound: true
+    };
+
+    let audioCtx = null;
+    function getCtx() {
+      if (!state.sound) return null;
+      if (!audioCtx) {
+        const AC = window.AudioContext || window.webkitAudioContext;
+        if (AC) audioCtx = new AC();
+      }
+      if (audioCtx && audioCtx.state === "suspended") audioCtx.resume().catch(() => {});
+      return audioCtx;
+    }
+
+    function playTone(f1, f2, dur, type = "triangle", vol = 0.2, delay = 0) {
+      const ctx = getCtx();
+      if (!ctx) return;
+      const t = ctx.currentTime + delay;
+      const osc = ctx.createOscillator();
+      const g = ctx.createGain();
+      osc.type = type;
+      osc.frequency.setValueAtTime(f1, t);
+      if (f2 !== null) osc.frequency.exponentialRampToValueAtTime(Math.max(25, f2), t + dur);
+      g.gain.setValueAtTime(vol, t);
+      g.gain.exponentialRampToValueAtTime(0.001, t + dur);
+      osc.connect(g);
+      g.connect(ctx.destination);
+      osc.start(t);
+      osc.stop(t + dur + 0.01);
+    }
+
+    function playNoise(dur, vol = 0.2) {
+      const ctx = getCtx();
+      if (!ctx) return;
+      const buf = ctx.createBuffer(1, Math.floor(ctx.sampleRate * dur), ctx.sampleRate);
+      const ch = buf.getChannelData(0);
+      for (let i = 0; i < ch.length; i++) ch[i] = Math.random() * 2 - 1;
+      const src = ctx.createBufferSource();
+      src.buffer = buf;
+      const g = ctx.createGain();
+      g.gain.setValueAtTime(vol, ctx.currentTime);
+      g.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + dur);
+      src.connect(g);
+      g.connect(ctx.destination);
+      src.start();
+      src.stop(ctx.currentTime + dur + 0.01);
+    }
+
+    const sfx = {
+      punch: () => { playNoise(0.08, 0.2); playTone(220, 75, 0.1, "triangle", 0.24); },
+      kick: () => { playNoise(0.11, 0.24); playTone(165, 48, 0.15, "sawtooth", 0.24); },
+      special: () => { playTone(320, 920, 0.18, "sawtooth", 0.25); playNoise(0.22, 0.25); },
+      jump: () => { playTone(190, 460, 0.14, "sine", 0.16); },
+      block: () => { playTone(680, 310, 0.08, "square", 0.13); },
+      hit: () => { playTone(130, 42, 0.14, "sawtooth", 0.22); },
+      ko: () => { playNoise(0.28, 0.28); playTone(170, 36, 0.45, "sawtooth", 0.28); },
+      buy: () => { playTone(587, 880, 0.14, "sine", 0.2); },
+      win: () => [523, 659, 784, 1046].forEach((f, i) => playTone(f, null, 0.2, "triangle", 0.22, i * 0.11)),
+      lose: () => [392, 349, 293, 196].forEach((f, i) => playTone(f, null, 0.24, "sawtooth", 0.18, i * 0.14))
+    };
+
+    const container = document.getElementById("scene-container");
+    const scene = new THREE.Scene();
+    const camera = new THREE.PerspectiveCamera(50, window.innerWidth / window.innerHeight, 0.1, 220);
+    camera.position.set(0, 4.6, 16.5);
+
+    const renderer = new THREE.WebGLRenderer({ antialias: true });
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    renderer.shadowMap.enabled = true;
+    container.appendChild(renderer.domElement);
+
+    scene.add(new THREE.AmbientLight(0xffffff, 0.75));
+    const dirLight = new THREE.DirectionalLight(0xffffff, 1.35);
+    dirLight.position.set(10, 18, 12);
+    dirLight.castShadow = true;
+    scene.add(dirLight);
+
+    const arenaGroup = new THREE.Group();
+    const fxGroup = new THREE.Group();
+    scene.add(arenaGroup, fxGroup);
+
+    const particles = [];
+    function spawnBurst(pos, colorHex, count = 14, scale = 1.0) {
+      const ring = new THREE.Mesh(
+        new THREE.RingGeometry(0.2 * scale, 0.52 * scale, 20),
+        new THREE.MeshBasicMaterial({ color: colorHex, side: THREE.DoubleSide, transparent: true, opacity: 0.9 })
+      );
+      ring.position.copy(pos);
+      ring.lookAt(camera.position);
+      fxGroup.add(ring);
+      particles.push({ mesh: ring, vx: 0, vy: 0, vz: 0, life: 0.28, maxLife: 0.28, isRing: true });
+
+      const geo = new THREE.BoxGeometry(0.16 * scale, 0.16 * scale, 0.16 * scale);
+      for (let i = 0; i < count; i++) {
+        const mesh = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ color: colorHex, transparent: true, opacity: 1 }));
+        mesh.position.copy(pos);
+        fxGroup.add(mesh);
+        const ang = (Math.PI * 2 * i) / count;
+        const spd = (2.5 + Math.random() * 5) * scale;
+        particles.push({
+          mesh,
+          vx: Math.cos(ang) * spd,
+          vy: Math.abs(Math.sin(ang)) * spd + 1.5,
+          vz: (Math.random() - 0.5) * 4 * scale,
+          life: 0.35,
+          maxLife: 0.35,
+          isRing: false
+        });
+      }
+    }
+
+    function updateParticles(dt) {
+      for (let i = particles.length - 1; i >= 0; i--) {
+        const p = particles[i];
+        p.life -= dt;
+        if (p.life <= 0) {
+          fxGroup.remove(p.mesh);
+          p.mesh.geometry.dispose();
+          p.mesh.material.dispose();
+          particles.splice(i, 1);
+          continue;
+        }
+        const r = p.life / p.maxLife;
+        if (p.isRing) {
+          const s = 1 + (1 - r) * 3.2;
+          p.mesh.scale.set(s, s, 1);
+          p.mesh.material.opacity = r;
+        } else {
+          p.vy -= 14 * dt;
+          p.mesh.position.x += p.vx * dt;
+          p.mesh.position.y += p.vy * dt;
+          p.mesh.position.z += p.vz * dt;
+          p.mesh.material.opacity = r;
+        }
+      }
+    }
+
+    const ARENA_BOUND = 11.5;
+
+    function buildArena(key) {
+      while (arenaGroup.children.length > 0) arenaGroup.remove(arenaGroup.children[0]);
+      const a = ARENAS[key] || ARENAS.city;
+      scene.background = new THREE.Color(a.bg);
+      scene.fog = new THREE.FogExp2(a.bg, 0.016);
+
+      const floor = new THREE.Mesh(
+        new THREE.BoxGeometry(28, 0.9, 14),
+        new THREE.MeshStandardMaterial({ color: a.floor, roughness: 0.7 })
+      );
+      floor.position.set(0, -0.45, 0);
+      floor.receiveShadow = true;
+      arenaGroup.add(floor);
+
+      const ring = new THREE.Mesh(
+        new THREE.BoxGeometry(ARENA_BOUND * 2, 0.06, 5.2),
+        new THREE.MeshBasicMaterial({ color: a.ring, transparent: true, opacity: 0.45 })
+      );
+      ring.position.set(0, 0.02, 0);
+      arenaGroup.add(ring);
+
+      const propMat = new THREE.MeshStandardMaterial({ color: a.prop, roughness: 0.6 });
+      for (let x = -11; x <= 11; x += 5.5) {
+        const h = 4.5 + ((Math.abs(x) % 4) * 1.8);
+        const p = new THREE.Mesh(new THREE.BoxGeometry(1.8, h, 1.8), propMat);
+        p.position.set(x, h / 2 - 0.45, -8.5);
+        arenaGroup.add(p);
+      }
+    }
+
+    function makeFighter3D(cfg, isP1) {
+      const root = new THREE.Group();
+      const body = new THREE.Group();
+      body.scale.setScalar(cfg.scale);
+      root.add(body);
+
+      const suitColor = isP1 && state.equipped.suit
+        ? SHOP_ITEMS.find((x) => x.id === state.equipped.suit).color
+        : cfg.suit;
+      const gloveColor = isP1 && state.equipped.glove
+        ? SHOP_ITEMS.find((x) => x.id === state.equipped.glove).color
+        : cfg.trim;
+
+      const suitMat = new THREE.MeshStandardMaterial({ color: suitColor, roughness: 0.45 });
+      const darkMat = new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.6 });
+      const gloveMat = new THREE.MeshStandardMaterial({ color: gloveColor, roughness: 0.35 });
+      const skinMat = new THREE.MeshStandardMaterial({ color: 0xf1c27d, roughness: 0.65 });
+
+      const torso = new THREE.Mesh(new THREE.BoxGeometry(0.9, 1.2, 0.5), suitMat);
+      torso.position.set(0, 1.6, 0);
+      torso.castShadow = true;
+      body.add(torso);
+
+      const head = new THREE.Mesh(new THREE.BoxGeometry(0.58, 0.58, 0.58), skinMat);
+      head.position.set(0, 2.55, 0);
+      head.castShadow = true;
+      body.add(head);
+
+      const leftArm = new THREE.Group();
+      leftArm.position.set(-0.62, 2.1, 0);
+      const lArm = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.72, 0.28), darkMat);
+      lArm.position.set(0, -0.32, 0);
+      const lGlove = new THREE.Mesh(new THREE.BoxGeometry(0.36, 0.32, 0.36), gloveMat);
+      lGlove.position.set(0, -0.75, 0);
+      leftArm.add(lArm, lGlove);
+      body.add(leftArm);
+
+      const rightArm = new THREE.Group();
+      rightArm.position.set(0.62, 2.1, 0);
+      const rArm = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.72, 0.28), darkMat);
+      rArm.position.set(0, -0.32, 0);
+      const rGlove = new THREE.Mesh(new THREE.BoxGeometry(0.36, 0.32, 0.36), gloveMat);
+      rGlove.position.set(0, -0.75, 0);
+      rightArm.add(rArm, rGlove);
+      body.add(rightArm);
+
+      const leftLeg = new THREE.Group();
+      leftLeg.position.set(-0.24, 1.0, 0);
+      const lLeg = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.95, 0.34), darkMat);
+      lLeg.position.set(0, -0.46, 0);
+      leftLeg.add(lLeg);
+      body.add(leftLeg);
+
+      const rightLeg = new THREE.Group();
+      rightLeg.position.set(0.24, 1.0, 0);
+      const rLeg = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.95, 0.34), darkMat);
+      rLeg.position.set(0, -0.46, 0);
+      rightLeg.add(rLeg);
+      body.add(rightLeg);
+
+      const shield = new THREE.Mesh(
+        new THREE.SphereGeometry(1.35, 14, 10),
+        new THREE.MeshBasicMaterial({ color: 0x22c55e, wireframe: true, transparent: true, opacity: 0.45 })
+      );
+      shield.position.set(0, 1.5, 0);
+      shield.visible = false;
+      body.add(shield);
+
+      scene.add(root);
+      return { root, body, leftArm, rightArm, leftLeg, rightLeg, shield };
+    }
+
+    const fighterSelect = document.getElementById("fighter-select");
+    const arenaSelect = document.getElementById("arena-select");
+    const modeSelect = document.getElementById("mode-select");
+    const soundBtn = document.getElementById("sound-btn");
+    const restartBtn = document.getElementById("restart-btn");
+    const playAgainBtn = document.getElementById("play-again-btn");
+    const openShopBtn = document.getElementById("open-shop-btn");
+    const bannerShopBtn = document.getElementById("banner-shop-btn");
+    const closeShopBtn = document.getElementById("close-shop-btn");
+    const shopModal = document.getElementById("shop-modal");
+    const shopGrid = document.getElementById("shop-grid");
+    const endBanner = document.getElementById("end-banner");
+    const endTitle = document.getElementById("end-title");
+    const endSub = document.getElementById("end-sub");
+    const endActions = document.getElementById("end-actions");
+
+    const keys = {};
+    let p1, p2;
+    let currentRound = 1;
+    const maxRounds = 3;
+    const winsNeeded = 2;
+    let p1RoundWins = 0;
+    let p2RoundWins = 0;
+    let roundTime = 60;
+    let phase = "intro";
+    let aiTimer = 0;
+    let roundTransitionTimer = null;
+
+    function getGloveBonus() {
+      if (!state.equipped.glove) return 0;
+      const item = SHOP_ITEMS.find((x) => x.id === state.equipped.glove);
+      return item ? item.bonus : 0;
+    }
+
+    function getFxColor() {
+      const item = SHOP_ITEMS.find((x) => x.id === state.equipped.fx);
+      return item ? item.color : 0xfacc15;
+    }
+
+    function createPlayer(x, facing, cfg, isP1) {
+      return {
+        x, y: 0, vx: 0, vy: 0,
+        facing, cfg, isP1,
+        hp: 100, maxHp: 100,
+        sp: 30,
+        grounded: true, blocking: false,
+        stun: 0, walkAnim: 0,
+        knockedOut: false, koTimer: 0,
+        attack: null,
+        mesh: makeFighter3D(cfg, isP1)
+      };
+    }
+
+    function resetPlayerForRound(f, startX, facing) {
+      f.x = startX;
+      f.y = 0;
+      f.vx = 0;
+      f.vy = 0;
+      f.facing = facing;
+      f.hp = f.maxHp;
+      f.grounded = true;
+      f.blocking = false;
+      f.stun = 0;
+      f.knockedOut = false;
+      f.koTimer = 0;
+      f.attack = null;
+      f.mesh.body.rotation.set(0, 0, 0);
+      f.mesh.body.position.set(0, 0, 0);
+    }
+
+    function triggerKnockout(f) {
+      if (f.knockedOut) return;
+      f.knockedOut = true;
+      f.koTimer = 0;
+      f.blocking = false;
+      f.attack = null;
+      f.vx = -f.facing * 5.5;
+      sfx.ko();
+      spawnBurst(new THREE.Vector3(f.x, 1.4, 0), 0xef4444, 18, 1.25);
+    }
+
+    function clearPlayers() {
+      if (p1) scene.remove(p1.mesh.root);
+      if (p2) scene.remove(p2.mesh.root);
+    }
+
+    function refreshCoinsUI() {
+      document.getElementById("coin-val").textContent = String(state.coins);
+      document.getElementById("shop-coin-val").textContent = String(state.coins);
+    }
+
+    function renderShop() {
+      refreshCoinsUI();
+      shopGrid.innerHTML = "";
+      SHOP_ITEMS.forEach((item) => {
+        const owned = state.unlocked.includes(item.id);
+        const equipped = state.equipped[item.cat] === item.id;
+        const card = document.createElement("div");
+        card.className = "shop-item";
+        card.innerHTML = `
+          <div>
+            <h4>${item.title}</h4>
+            <p>${item.desc}</p>
+          </div>
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;">
+            <strong style="color:#facc15;">🪙 ${item.price}</strong>
+            <button type="button"></button>
+          </div>
+        `;
+        const btn = card.querySelector("button");
+        if (owned) {
+          btn.textContent = equipped ? "✓ Tanlangan" : "Tanlash";
+          btn.addEventListener("click", () => {
+            state.equipped[item.cat] = item.id;
+            sfx.buy();
+            renderShop();
+            startNewMatch();
+          });
+        } else {
+          btn.textContent = "Sotib olish";
+          btn.addEventListener("click", () => {
+            if (state.coins < item.price) {
+              alert("Tanga yetarli emas!");
+              return;
+            }
+            state.coins -= item.price;
+            state.unlocked.push(item.id);
+            state.equipped[item.cat] = item.id;
+            sfx.buy();
+            renderShop();
+            startNewMatch();
+          });
+        }
+        shopGrid.appendChild(card);
+      });
+    }
+
+    function startRound(roundNum) {
+      currentRound = roundNum;
+      roundTime = 60;
+      phase = "intro";
+      aiTimer = 0;
+
+      resetPlayerForRound(p1, -5.0, 1);
+      resetPlayerForRound(p2, 5.0, -1);
+      updateHud();
+
+      endBanner.classList.remove("interactive");
+      endActions.style.display = "none";
+      endTitle.textContent = `ROUND ${currentRound}`;
+      endSub.textContent = `Hisob: ${p1RoundWins} : ${p2RoundWins}`;
+      endBanner.classList.add("show");
+
+      if (roundTransitionTimer) clearTimeout(roundTransitionTimer);
+      roundTransitionTimer = setTimeout(() => {
+        if (phase === "intro") {
+          endBanner.classList.remove("show");
+          phase = "fighting";
+        }
+      }, 1100);
+    }
+
+    function startNewMatch() {
+      if (roundTransitionTimer) clearTimeout(roundTransitionTimer);
+      clearPlayers();
+      buildArena(arenaSelect.value);
+
+      const f1Cfg = FIGHTERS[fighterSelect.value] || FIGHTERS.kaido;
+      const f2Cfg = FIGHTERS.titan;
+
+      p1 = createPlayer(-5.0, 1, f1Cfg, true);
+      p2 = createPlayer(5.0, -1, f2Cfg, false);
+
+      document.getElementById("p1-label").textContent = `P1 • ${f1Cfg.name}`;
+      document.getElementById("p2-label").textContent = `${f2Cfg.name} • ${modeSelect.value === "2p" ? "P2" : "AI"}`;
+
+      currentRound = 1;
+      p1RoundWins = 0;
+      p2RoundWins = 0;
+
+      startRound(1);
+    }
+
+    function updateHud() {
+      document.getElementById("p1-hp").style.width = `${Math.max(0, (p1.hp / p1.maxHp) * 100)}%`;
+      document.getElementById("p2-hp").style.width = `${Math.max(0, (p2.hp / p2.maxHp) * 100)}%`;
+      document.getElementById("p1-sp").style.width = `${p1.sp}%`;
+      document.getElementById("p2-sp").style.width = `${p2.sp}%`;
+      document.getElementById("round-lbl").textContent = `ROUND ${currentRound} / ${maxRounds}`;
+      document.getElementById("score-dots").textContent = `${p1RoundWins} : ${p2RoundWins}`;
+      document.getElementById("timer").textContent = String(Math.max(0, Math.ceil(roundTime)));
+    }
+
+    function startStrike(f, kind) {
+      if (f.attack || f.stun > 0 || f.knockedOut || phase !== "fighting") return;
+      f.blocking = false;
+      const mult = f.cfg.power * (f.isP1 ? 1 + getGloveBonus() : 1);
+
+      if (kind === "special") {
+        if (f.sp < 100) return;
+        f.sp = 0;
+        f.vx = f.facing * 9.5;
+        f.attack = { kind: "special", t: 0, dur: 0.44, done: false, dmg: Math.round(28 * mult), range: 3.3 };
+        sfx.special();
+        spawnBurst(new THREE.Vector3(f.x + f.facing * 1.1, 1.6, 0), getFxColor(), 18, 1.35);
+      } else if (kind === "punch") {
+        f.attack = { kind: "punch", t: 0, dur: 0.24, done: false, dmg: Math.round(10 * mult), range: 2.15 };
+        sfx.punch();
+      } else {
+        f.attack = { kind: "kick", t: 0, dur: 0.34, done: false, dmg: Math.round(15 * mult), range: 2.55 };
+        sfx.kick();
+      }
+    }
+
+    function checkStrikeHit(att, def, atk) {
+      if (def.knockedOut) return;
+      const dist = Math.abs(def.x - att.x);
+      const inFront = (def.x - att.x) * att.facing >= -0.35;
+      if (dist <= atk.range && inFront && Math.abs(def.y - att.y) < 1.8) {
+        atk.done = true;
+        att.sp = Math.min(100, att.sp + 18);
+        def.sp = Math.min(100, def.sp + 10);
+        if (def.blocking && atk.kind !== "special") {
+          def.hp = Math.max(0, def.hp - Math.max(1, Math.round(atk.dmg * 0.25)));
+          def.vx = att.facing * 4.0;
+          def.stun = 0.14;
+          sfx.block();
+          spawnBurst(new THREE.Vector3(def.x, 1.6, 0), 0x22c55e, 8, 0.75);
+        } else {
+          def.blocking = false;
+          def.hp = Math.max(0, def.hp - atk.dmg);
+          def.vx = att.facing * (atk.kind === "special" ? 12 : 8.5);
+          def.stun = atk.kind === "special" ? 0.42 : 0.24;
+          sfx.hit();
+          spawnBurst(new THREE.Vector3(def.x, 1.7, 0), getFxColor(), 14, atk.kind === "special" ? 1.3 : 0.9);
+          if (def.hp <= 0) {
+            triggerKnockout(def);
+          }
+        }
+      }
+    }
+
+    function stepPlayer(f, foe, dt) {
+      if (f.stun > 0) f.stun -= dt;
+      if (!f.attack && f.stun <= 0 && !f.knockedOut && phase === "fighting") {
+        f.facing = foe.x >= f.x ? 1 : -1;
+      }
+
+      if (f.attack && !f.knockedOut) {
+        f.attack.t += dt;
+        const p = f.attack.t / f.attack.dur;
+        if (!f.attack.done && p >= 0.35 && p <= 0.7 && phase === "fighting") {
+          checkStrikeHit(f, foe, f.attack);
+        }
+        if (f.attack.t >= f.attack.dur) f.attack = null;
+      }
+
+      f.x += f.vx * dt;
+      f.vx *= Math.pow(0.002, dt);
+
+      if (!f.grounded) {
+        f.vy -= 24 * dt;
+        f.y += f.vy * dt;
+        if (f.y <= 0) {
+          f.y = 0;
+          f.vy = 0;
+          f.grounded = true;
+        }
+      }
+
+      f.x = Math.max(-ARENA_BOUND, Math.min(ARENA_BOUND, f.x));
+
+      const m = f.mesh;
+      m.shield.visible = f.blocking && !f.knockedOut;
+      m.body.rotation.set(0, 0, 0);
+      m.body.position.set(0, 0, 0);
+      m.rightArm.rotation.set(0, 0, 0);
+      m.rightLeg.rotation.set(0, 0, 0);
+      m.leftArm.rotation.set(0, 0, 0);
+      m.leftLeg.rotation.set(0, 0, 0);
+
+      if (f.knockedOut) {
+        f.koTimer = Math.min(1, f.koTimer + dt * 2.4);
+        const ease = 1 - Math.pow(1 - f.koTimer, 3);
+        m.body.rotation.x = -Math.PI * 0.48 * ease;
+        m.body.position.y = 0.35 * ease;
+        m.leftArm.rotation.x = -0.6 * ease;
+        m.rightArm.rotation.x = -0.6 * ease;
+      } else if (f.stun > 0) {
+        m.body.rotation.x = -0.22 * Math.sin(f.stun * 24);
+      } else if (f.blocking) {
+        m.leftArm.rotation.x = -1.1;
+        m.rightArm.rotation.x = -1.1;
+      } else if (f.attack) {
+        const s = Math.sin(Math.min(1, f.attack.t / f.attack.dur) * Math.PI);
+        if (f.attack.kind === "punch") m.rightArm.rotation.x = -1.6 * s;
+        else if (f.attack.kind === "kick") m.rightLeg.rotation.x = -1.45 * s;
+        else {
+          m.leftArm.rotation.x = -1.7 * s;
+          m.rightArm.rotation.x = -1.7 * s;
+        }
+      } else if (Math.abs(f.vx) > 0.5 && f.grounded) {
+        const sw = Math.sin(f.walkAnim * 5) * 0.7;
+        m.leftLeg.rotation.x = sw;
+        m.rightLeg.rotation.x = -sw;
+      }
+
+      m.root.position.set(f.x, f.y, 0);
+      m.root.rotation.y = f.facing === 1 ? Math.PI / 2 : -Math.PI / 2;
+    }
+
+    function stepControls(dt) {
+      if (phase !== "fighting" || p1.knockedOut || p2.knockedOut) return;
+
+      p1.blocking = Boolean(keys["KeyS"]) && p1.grounded && !p1.attack;
+      if (!p1.attack && p1.stun <= 0 && !p1.blocking) {
+        if (keys["KeyA"]) { p1.vx = -p1.cfg.speed; p1.walkAnim += 0.2; }
+        if (keys["KeyD"]) { p1.vx = p1.cfg.speed; p1.walkAnim += 0.2; }
+        if (keys["KeyW"] && p1.grounded) { p1.vy = 10; p1.grounded = false; sfx.jump(); }
+      }
+
+      if (modeSelect.value === "2p") {
+        p2.blocking = Boolean(keys["ArrowDown"]) && p2.grounded && !p2.attack;
+        if (!p2.attack && p2.stun <= 0 && !p2.blocking) {
+          if (keys["ArrowLeft"]) { p2.vx = -p2.cfg.speed; p2.walkAnim += 0.2; }
+          if (keys["ArrowRight"]) { p2.vx = p2.cfg.speed; p2.walkAnim += 0.2; }
+          if (keys["ArrowUp"] && p2.grounded) { p2.vy = 10; p2.grounded = false; sfx.jump(); }
+        }
+      } else {
+        aiTimer -= dt;
+        const dx = p1.x - p2.x;
+        if (Math.abs(dx) > 2.3 && !p2.attack && p2.stun <= 0) {
+          p2.vx = Math.sign(dx) * (p2.cfg.speed * 0.85);
+          p2.walkAnim += 0.18;
+          p2.blocking = false;
+        } else if (aiTimer <= 0 && !p2.attack && p2.stun <= 0) {
+          aiTimer = 0.42 + Math.random() * 0.3;
+          if (p2.sp >= 100 && Math.abs(dx) < 3.2) {
+            p2.blocking = false;
+            startStrike(p2, "special");
+          } else {
+            const r = Math.random();
+            if (r < 0.42) { p2.blocking = false; startStrike(p2, "punch"); }
+            else if (r < 0.78) { p2.blocking = false; startStrike(p2, "kick"); }
+            else p2.blocking = true;
+          }
+        }
+      }
+    }
+
+    function finishMatch() {
+      phase = "match_end";
+      endBanner.classList.add("interactive");
+      endActions.style.display = "flex";
+
+      if (p1RoundWins > p2RoundWins) {
+        state.coins += 60;
+        endTitle.textContent = "PLAYER 1 VICTORY!";
+        endSub.textContent = `Raundlar: ${p1RoundWins} : ${p2RoundWins} • Mukofot: +60 tanga`;
+        sfx.win();
+      } else if (p2RoundWins > p1RoundWins) {
+        state.coins += 15;
+        endTitle.textContent = "PLAYER 2 VICTORY!";
+        endSub.textContent = `Raundlar: ${p1RoundWins} : ${p2RoundWins} • Tasalli: +15 tanga`;
+        sfx.lose();
+      } else {
+        state.coins += 25;
+        endTitle.textContent = "DRAW MATCH!";
+        endSub.textContent = `Raundlar: ${p1RoundWins} : ${p2RoundWins} • Mukofot: +25 tanga`;
+      }
+      refreshCoinsUI();
+      endBanner.classList.add("show");
+    }
+
+    function checkRoundEnd() {
+      if (phase !== "fighting") return;
+      if (p1.hp <= 0 || p2.hp <= 0 || roundTime <= 0) {
+        phase = "round_end";
+        let roundMsg = "";
+        if (p1.hp <= 0 && p2.hp > 0) {
+          triggerKnockout(p1);
+          p2RoundWins++;
+          roundMsg = `K.O.! ROUND ${currentRound} — P2 YUTDI!`;
+        } else if (p2.hp <= 0 && p1.hp > 0) {
+          triggerKnockout(p2);
+          p1RoundWins++;
+          roundMsg = `K.O.! ROUND ${currentRound} — P1 YUTDI!`;
+        } else if (p1.hp > p2.hp) {
+          if (p2.hp <= 0) triggerKnockout(p2);
+          p1RoundWins++;
+          roundMsg = `ROUND ${currentRound} — P1 YUTDI!`;
+        } else if (p2.hp > p1.hp) {
+          if (p1.hp <= 0) triggerKnockout(p1);
+          p2RoundWins++;
+          roundMsg = `ROUND ${currentRound} — P2 YUTDI!`;
+        } else {
+          roundMsg = `ROUND ${currentRound} — DURRANG!`;
+        }
+        updateHud();
+
+        if (p1RoundWins >= winsNeeded || p2RoundWins >= winsNeeded || currentRound >= maxRounds) {
+          roundTransitionTimer = setTimeout(() => {
+            if (phase === "round_end") finishMatch();
+          }, 1100);
+        } else {
+          endBanner.classList.remove("interactive");
+          endActions.style.display = "none";
+          endTitle.textContent = roundMsg;
+          endSub.textContent = `Hisob: ${p1RoundWins} : ${p2RoundWins} • Keyingi raund boshlanmoqda...`;
+          endBanner.classList.add("show");
+
+          roundTransitionTimer = setTimeout(() => {
+            if (phase === "round_end") {
+              startRound(currentRound + 1);
+            }
+          }, 1700);
+        }
+      }
+    }
+
+    let lastTime = performance.now();
+    function animate(now) {
+      requestAnimationFrame(animate);
+      const dt = Math.min(0.05, (now - lastTime) / 1000);
+      lastTime = now;
+
+      if (phase === "fighting" && !shopModal.classList.contains("show")) {
+        roundTime -= dt;
+        stepControls(dt);
+        stepPlayer(p1, p2, dt);
+        stepPlayer(p2, p1, dt);
+        checkRoundEnd();
+        updateHud();
+      } else if (p1 && p2) {
+        stepPlayer(p1, p2, dt);
+        stepPlayer(p2, p1, dt);
+      }
+
+      updateParticles(dt);
+
+      if (p1 && p2) {
+        const midX = ((p1.x + p2.x) * 0.5) * 0.55;
+        const dist = Math.abs(p1.x - p2.x);
+        const targetZ = Math.max(14.5, Math.min(22.0, 13.5 + dist * 0.35));
+        camera.position.x += (midX - camera.position.x) * 6 * dt;
+        camera.position.z += (targetZ - camera.position.z) * 5 * dt;
+        camera.lookAt(midX, 1.6, 0);
+      }
+
+      renderer.render(scene, camera);
+    }
+
+    window.addEventListener("keydown", (e) => {
+      keys[e.code] = true;
+      if (e.code === "KeyJ") startStrike(p1, "punch");
+      if (e.code === "KeyK") startStrike(p1, "kick");
+      if (e.code === "KeyU") startStrike(p1, "special");
+      if (modeSelect.value === "2p") {
+        if (e.code === "Digit1" || e.code === "Numpad1") startStrike(p2, "punch");
+        if (e.code === "Digit2" || e.code === "Numpad2") startStrike(p2, "kick");
+        if (e.code === "Digit4" || e.code === "Numpad4") startStrike(p2, "special");
+      }
+    });
+    window.addEventListener("keyup", (e) => { keys[e.code] = false; });
+
+    openShopBtn.addEventListener("click", () => { renderShop(); shopModal.classList.add("show"); });
+    bannerShopBtn.addEventListener("click", () => { renderShop(); shopModal.classList.add("show"); });
+    closeShopBtn.addEventListener("click", () => { shopModal.classList.remove("show"); });
+
+    soundBtn.addEventListener("click", () => {
+      state.sound = !state.sound;
+      soundBtn.textContent = state.sound ? "🔊 ON" : "🔇 OFF";
+    });
+    restartBtn.addEventListener("click", startNewMatch);
+    playAgainBtn.addEventListener("click", startNewMatch);
+    fighterSelect.addEventListener("change", startNewMatch);
+    arenaSelect.addEventListener("change", startNewMatch);
+    modeSelect.addEventListener("change", startNewMatch);
+
+    window.addEventListener("resize", () => {
+      camera.aspect = window.innerWidth / window.innerHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(window.innerWidth, window.innerHeight);
+    });
+
+    refreshCoinsUI();
+    startNewMatch();
+    requestAnimationFrame(animate);
+  </script>
+</body>
+</html>
